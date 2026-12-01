@@ -100,7 +100,7 @@ pub fn read_term_data() -> TerminalData {
         .unwrap()
         .to_string();
     println!("{exe_path}");
-    let data = fs::read_to_string(format!("{exe_path}/lines.txt")).expect("Unable to read file");
+    let data = include_str!("../lines.txt");
     let mut chars: Vec<(char, i32)> = Vec::new();
     let mut c = data.chars();
     let mut string: String = String::new();
@@ -119,7 +119,7 @@ pub fn read_term_data() -> TerminalData {
             string += h.to_string().as_str();
         }
     }
-    let data2 = fs::read_to_string(format!("{exe_path}/colors.txt")).expect("Unable to read file");
+    let data2 = include_str!("../colors.txt");
     let mut colors: Vec<[u8; 3]> = Vec::new();
     let mut c2 = data2.chars();
     let mut string2: String = String::new();
