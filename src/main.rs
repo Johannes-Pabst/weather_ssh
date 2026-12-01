@@ -32,7 +32,7 @@ async fn main() {
     let config = Arc::new(config);
     let mut sh = SshClientManager::new();
 
-    let socket = TcpListener::bind(("0.0.0.0", 2222)).await.unwrap();
+    let socket = TcpListener::bind(("0.0.0.0", 3022)).await.unwrap();
     let server = sh.run_on_socket(config, &socket);
     server.await.unwrap()
 }
