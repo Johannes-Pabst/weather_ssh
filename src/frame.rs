@@ -1,5 +1,6 @@
 use std::{
-    env, fs, i16, ops::{Div, Mul}
+    env, fs, i16,
+    ops::{Div, Mul},
 };
 
 use image::{GenericImageView, ImageReader};
@@ -32,8 +33,19 @@ where
             Err(())
         }
     }
-    pub fn set_pixel<ST>(&mut self, x: usize, y: usize, r:u8,g:u8,b:u8,st: &ST) -> Result<(), ()> where C: FromRGB<ST> {
-        self.set_texel(x, y, C::from_rgb(r,g,b,&st))
+    pub fn set_pixel<ST>(
+        &mut self,
+        x: usize,
+        y: usize,
+        r: u8,
+        g: u8,
+        b: u8,
+        st: &ST,
+    ) -> Result<(), ()>
+    where
+        C: FromRGB<ST>,
+    {
+        self.set_texel(x, y, C::from_rgb(r, g, b, &st))
     }
     pub fn render(&self) {
         // execute!(std::io::stdout(), MoveTo(0,0)).unwrap();
@@ -53,21 +65,21 @@ where
             }
         }
     }
-    pub fn render_str(&self)->String {
-        let mut out=String::new();
-        out=format!("{out}\x1b[H");
+    pub fn render_str(&self) -> String {
+        let mut out = String::new();
+        out = format!("{out}\x1b[H");
         let mut last: Option<C> = None;
         for y in 0..self.height {
-            out=format!("{out}\r\x1b[{}d",y+1);
+            out = format!("{out}\r\x1b[{}d", y + 1);
             for x in 0..self.width {
                 let t = &self.texels[x + y * self.width];
                 if let Some(l) = &last {
                     if l == &t.1 {
-                        out=format!("{out}{}", t.0);
+                        out = format!("{out}{}", t.0);
                         continue;
                     }
                 }
-                out=format!("{out}{}{}", t.1.to_ansi(), t.0);
+                out = format!("{out}{}{}", t.1.to_ansi(), t.0);
                 last = Some(t.1.clone());
             }
         }
@@ -76,10 +88,19 @@ where
 }
 type TerminalData = (Vec<[u8; 3]>, Vec<(char, i32)>, i32);
 pub fn read_term_data() -> TerminalData {
-    let exe_path=env::current_exe().unwrap().parent().unwrap().to_str().unwrap().to_string();
+    let exe_path = env::current_exe()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
     println!("{exe_path}");
-    let data = fs::read_to_string(format!("{exe_path}/lines.txt"))
-        .expect("Unable to read file");
+    let data = fs::read_to_string(format!("{exe_path}/lines.txt")).expect("Unable to read file");
     let mut chars: Vec<(char, i32)> = Vec::new();
     let mut c = data.chars();
     let mut string: String = String::new();
@@ -98,8 +119,7 @@ pub fn read_term_data() -> TerminalData {
             string += h.to_string().as_str();
         }
     }
-    let data2 = fs::read_to_string(format!("{exe_path}/colors.txt"))
-        .expect("Unable to read file");
+    let data2 = fs::read_to_string(format!("{exe_path}/colors.txt")).expect("Unable to read file");
     let mut colors: Vec<[u8; 3]> = Vec::new();
     let mut c2 = data2.chars();
     let mut string2: String = String::new();
@@ -146,19 +166,19 @@ where
                 let x = ((pix.0 as f32) / (image.width() as f32 / width as f32) as f32) as usize;
                 let y = ((pix.1 as f32) / (image.height() as f32 / height as f32) as f32) as usize;
                 for i in 0..4 {
-                    text[x][y].0[i] += pix.2 .0[i] as u32;
+                    text[x][y].0[i] += pix.2.0[i] as u32;
                 }
                 text[x][y].1 += 1;
             }
-            for y in 0..height {
-                for x in 0..width {
+            for y2 in 0..height {
+                for x2 in 0..width {
                     self.set_texel(
-                        x,
-                        y,
+                        x2 + x,
+                        y2 + y,
                         C::from_rgb(
-                            (text[x][y].0[0] / text[x][y].1) as u8,
-                            (text[x][y].0[1] / text[x][y].1) as u8,
-                            (text[x][y].0[2] / text[x][y].1) as u8,
+                            (text[x2][y2].0[0] / text[x2][y2].1) as u8,
+                            (text[x2][y2].0[1] / text[x2][y2].1) as u8,
+                            (text[x2][y2].0[2] / text[x2][y2].1) as u8,
                             &st,
                         ),
                     )
@@ -196,11 +216,12 @@ impl ToAnsi for u16 {
     fn to_ansi(&self) -> String {
         format!(
             "\x1b[38;5;{}m\x1b[48;5;{}m",
-            self>>8,self&0b11111111
+            self & 0b11111111,
+            self >> 8 & 0b11111111
         )
     }
 }
-impl ToAnsi for (){
+impl ToAnsi for () {
     fn to_ansi(&self) -> String {
         String::new()
     }
@@ -210,18 +231,19 @@ impl FromRGB<TerminalData> for () {
         let chars = st.1.clone();
         let mut best: char = ' ';
         let mut bs: i32 = i32::MAX;
-        let mut max=0;
+        let mut max = 0;
         for &c in &chars {
-            max=max.max(c.1);
+            max = max.max(c.1);
         }
-        let brightness: i32=(((r as f32)+(g as f32)+(b as f32))/(255.0*3.0)*max as f32) as i32;
+        let brightness: i32 =
+            (((r as f32) + (g as f32) + (b as f32)) / (255.0 * 3.0) * max as f32) as i32;
         for &c in &chars {
-            let score=(brightness-c.1).abs();
+            let score = (brightness - c.1).abs();
             if score < bs {
-                (best,bs) = (c.0, score);
+                (best, bs) = (c.0, score);
             }
         }
-        (best,())
+        (best, ())
     }
 }
 impl FromRGB<TerminalData> for u8 {
@@ -279,9 +301,9 @@ impl FromRGB<TerminalData> for u16 {
                     if c2[0] >= 0 && c2[0] < 6 && c2[1] >= 0 && c2[1] < 6 && c2[2] >= 0 && c2[2] < 6
                     {
                         let mut s = 0;
-                        let dif = ((r as i16) - ((c2[0] as f32)/5.0*255.0) as i16).abs()
-                            + ((g as i16) - ((c2[1] as f32)/5.0*255.0) as i16).abs()
-                            + ((b as i16) - ((c2[2] as f32)/5.0*255.0) as i16).abs();
+                        let dif = ((r as i16) - ((c2[0] as f32) / 5.0 * 255.0) as i16).abs()
+                            + ((g as i16) - ((c2[1] as f32) / 5.0 * 255.0) as i16).abs()
+                            + ((b as i16) - ((c2[2] as f32) / 5.0 * 255.0) as i16).abs();
                         s += dif;
                         if s < score {
                             bch = [c2[0], c2[1], c2[2]];
@@ -292,19 +314,23 @@ impl FromRGB<TerminalData> for u16 {
             }
         }
         let mut bc: char = ' ';
-        let mut score2=f32::MAX;
+        let mut score2 = f32::MAX;
         for &c in &chars {
-            let fg=(c.1 as f32)/ 90720.0;
-            let bg=1.0-fg;
-            let dr=((c1[0] as f32) * bg + (bch[0] as f32) * fg - (r as f32)/255.0*5.0).abs();
-            let dg=((c1[1] as f32) * bg + (bch[1] as f32) * fg - (g as f32)/255.0*5.0).abs();
-            let db=((c1[2] as f32) * bg + (bch[2] as f32) * fg - (b as f32)/255.0*5.0).abs();
-            if (dr+dg+db) < score2{
-                bc=c.0;
-                score2=dr+dg+db;
+            let fg = (c.1 as f32) / 90720.0;
+            let bg = 1.0 - fg;
+            let dr = ((c1[0] as f32) * bg + (bch[0] as f32) * fg - (r as f32) / 255.0 * 5.0).abs();
+            let dg = ((c1[1] as f32) * bg + (bch[1] as f32) * fg - (g as f32) / 255.0 * 5.0).abs();
+            let db = ((c1[2] as f32) * bg + (bch[2] as f32) * fg - (b as f32) / 255.0 * 5.0).abs();
+            if (dr + dg + db) < score2 {
+                bc = c.0;
+                score2 = dr + dg + db;
             }
         }
-        (bc,(((bch[0]*36+bch[1]*6+bch[2]+16) as u16)+(((c1[0]*36+c1[1]*6+c1[2]+16) as u16)<<8)))//0bffffffffbbbbbbbb
+        (
+            bc,
+            (((bch[0] * 36 + bch[1] * 6 + bch[2] + 16) as u16)
+                + (((c1[0] * 36 + c1[1] * 6 + c1[2] + 16) as u16) << 8)),
+        ) //0bffffffffbbbbbbbb
     }
 }
 pub enum Size<N>
