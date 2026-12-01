@@ -8,7 +8,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rand::{Rng, SeedableRng, rng, rngs::SmallRng};
-use rand_core::OsRng;
 use russh::server::{Handle, Msg, Server as _, Session};
 use russh::*;
 use tokio::net::TcpListener;
@@ -25,7 +24,7 @@ async fn main() {
         auth_rejection_time: std::time::Duration::from_secs(3),
         auth_rejection_time_initial: Some(std::time::Duration::from_secs(0)),
         keys: vec![
-            russh::keys::PrivateKey::random(&mut OsRng, russh::keys::Algorithm::Ed25519).unwrap(),
+            russh::keys::PrivateKey::from_openssh(include_bytes!("../key")).unwrap(),
         ],
         ..Default::default()
     };
