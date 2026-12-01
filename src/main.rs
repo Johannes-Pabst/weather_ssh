@@ -15,7 +15,7 @@ use tokio::sync::{Mutex, RwLock};
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, sleep};
 
-use crate::messages::generate_message;
+use crate::messages::{generate_error, generate_message};
 
 #[tokio::main]
 async fn main() {
@@ -23,9 +23,7 @@ async fn main() {
         inactivity_timeout: Some(std::time::Duration::from_secs(3600)),
         auth_rejection_time: std::time::Duration::from_secs(3),
         auth_rejection_time_initial: Some(std::time::Duration::from_secs(0)),
-        keys: vec![
-            russh::keys::PrivateKey::from_openssh(include_bytes!("../key")).unwrap(),
-        ],
+        keys: vec![russh::keys::PrivateKey::from_openssh(include_bytes!("../key")).unwrap()],
         ..Default::default()
     };
     let config = Arc::new(config);
@@ -292,45 +290,84 @@ async fn status_mmessages(session: Handle, channel: ChannelId) -> Result<(), Cry
         )
         .await?;
     let mut rng = SmallRng::from_rng(&mut rng());
-    let mut msgt=0;
-    let mut count=0;
+    let mut msgt = 0;
+    let mut count = 0;
     loop {
         let duration = rng.random_range::<f64, _>(0.0..1.0).powi(10) * 5.0;
         let start = Instant::now();
-        if count==0{
-            msgt=rng.random_range(0..=2);
+        if count == 0 {
+            msgt = rng.random_range(0..=2);
         }
-        match msgt{
-            0=>{
-                let message = &format!("[      ] {}", generate_message());
-                session
-                    .data(channel, CryptoVec::from(format!("\x1b[0m{}", message)))
-                    .await?;
-                while start.elapsed().as_millis() < (duration * 1000.0) as u128 {
-                    sleep(Duration::from_millis(30)).await;
-                    let anim = vec![
-                        "**    ", "***   ", " ***  ", "  *** ", "   ***", "    **", "   ***", "  *** ",
-                        " ***  ", "***   ",
-                    ];
+        match msgt {
+            0 => match rng.random_range(0.0..1.0) {
+                ..0.8 => {
+                    let message = &format!(
+                        "[      ] {}.",
+                        generate_message(rng.random_range(0.0..1.0) < 0.5)
+                    );
+                    session
+                        .data(channel, CryptoVec::from(format!("\x1b[0m{}", message)))
+                        .await?;
+                    while start.elapsed().as_millis() < (duration * 1000.0) as u128 {
+                        sleep(Duration::from_millis(30)).await;
+                        let anim = vec![
+                            "\x1b[91m*\x1b[31m*    ",
+                            "*\x1b[91m*\x1b[31m*   ",
+                            " *\x1b[91m*\x1b[31m*  ",
+                            "  *\x1b[91m*\x1b[31m* ",
+                            "   *\x1b[91m*\x1b[31m*",
+                            "    \x1b[91m*\x1b[31m*",
+                            "   *\x1b[91m*\x1b[31m*",
+                            "  *\x1b[91m*\x1b[31m* ",
+                            " *\x1b[91m*\x1b[31m*  ",
+                            "*\x1b[91m*\x1b[31m*   ",
+                        ];
+                        session
+                            .data(
+                                channel,
+                                CryptoVec::from(format!(
+                                    "\x1b[31m\x1b[2G{}",
+                                    anim[start.elapsed().as_millis() as usize / 250 % anim.len()]
+                                )),
+                            )
+                            .await?;
+                    }
                     session
                         .data(
                             channel,
-                            CryptoVec::from(format!(
-                                "\x1b[31m\x1b[2G{}",
-                                anim[start.elapsed().as_millis() as usize / 250 % anim.len()]
-                            )),
+                            CryptoVec::from(match rng.random_range(0.0..1.0) {
+                                0.0..0.95 => {
+                                    format!("\x1b[32m\x1b[2G  OK  \n\r")
+                                }
+                                _ => {
+                                    format!("\x1b[31m\x1b[2GFAILED\n\r")
+                                }
+                            }),
                         )
                         .await?;
                 }
-                session
-                    .data(
-                        channel,
-                        CryptoVec::from(format!("\x1b[32m\x1b[2G  OK  \n\r")),
-                    )
-                    .await?;
+                0.8..0.9 => {
+                    let message = &format!(
+                        "         {}...",
+                        generate_message(rng.random_range(0.0..1.0) < 0.5)
+                    );
+                    session
+                        .data(channel, CryptoVec::from(format!("\x1b[0m{}\n\r", message)))
+                        .await?;
+                }
+                0.9.. => {
+                    let message = &format!(
+                        "[\x1b[31mFAILED\x1b[37m] {}.",
+                        generate_error(rng.random_range(0.0..1.0) < 0.5)
+                    );
+                    session
+                        .data(channel, CryptoVec::from(format!("\x1b[0m{}\n\r", message)))
+                        .await?;
+                }
+                _=>panic!()
             },
-            1=>{
-                let message = &format!("{}...  ", generate_message());
+            1 => {
+                let message = &format!("{}...  ", generate_message(false));
                 session
                     .data(channel, CryptoVec::from(format!("\x1b[0m{}", message)))
                     .await?;
@@ -354,23 +391,24 @@ async fn status_mmessages(session: Handle, channel: ChannelId) -> Result<(), Cry
                 session
                     .data(
                         channel,
-                        CryptoVec::from(format!("\x1b[32m\x1b[{}G\x1b[0Kdone!\n\r", message.len(),)),
+                        CryptoVec::from(
+                            format!("\x1b[32m\x1b[{}G\x1b[0Kdone!\n\r", message.len(),),
+                        ),
                     )
                     .await?;
-            },
-            2=>{
-                let message = &format!("{}...  ", generate_message());
+            }
+            2 => {
+                let message = &format!("{}...  ", generate_message(false));
                 session
                     .data(channel, CryptoVec::from(format!("\x1b[0m{}", message)))
                     .await?;
-                sleep(Duration::from_millis((duration*1000.0) as u64))
-                .await;
+                sleep(Duration::from_millis((duration * 1000.0) as u64)).await;
                 session
                     .data(channel, CryptoVec::from(format!("\n\r")))
                     .await?;
-            },
-            _=>panic!(),
+            }
+            _ => panic!(),
         }
-        count+=1;
+        count += 1;
     }
 }

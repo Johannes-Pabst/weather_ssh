@@ -372,7 +372,7 @@ const ERRORTEMPLATES: &[&str] = &[
 fn random(rng: &mut ThreadRng, list: &[&str]) -> String {
     list[rng.random_range(0..list.len())].to_string()
 }
-pub fn generate_message() -> String {
+pub fn generate_message(highlight:bool) -> String {
     let positive = false;
     let mut rng = rand::rng();
     let unverb = rng.random_range(0.0..1.0) < 0.5;
@@ -383,17 +383,17 @@ pub fn generate_message() -> String {
             false => VERBS,
         },
     );
-    let noun = generate_noun(&mut rng, unverb == positive);
+    let noun = generate_noun(&mut rng, unverb == positive,highlight);
     format!("{verb}ing {noun}")
 }
-pub fn generate_error() -> String {
+pub fn generate_error(highlight:bool) -> String {
     let mut rng = rand::rng();
     let mut template = random(&mut rng, ERRORTEMPLATES);
     while template.contains("{snoun}") {
-        template = template.replacen("{snoun}", &generate_snoun(&mut rng, false).0, 1);
+        template = template.replacen("{snoun}", &generate_snoun(&mut rng, false,highlight).0, 1);
     }
     while template.contains("{gnoun}") {
-        template = template.replacen("{gnoun}", &generate_noun(&mut rng, false), 1);
+        template = template.replacen("{gnoun}", &generate_noun(&mut rng, false,highlight), 1);
     }
     while template.contains("{unverb}") {
         template = template.replacen("{unverb}", &random(&mut rng, UNVERBS), 1);
@@ -408,26 +408,26 @@ noun: noun | adjective noun
 negative: uverb noun | verb unoun
 positive: verb noun | uverb unoun
 */
-pub fn generate_noun(rng: &mut ThreadRng, u: bool) -> String {
+pub fn generate_noun(rng: &mut ThreadRng, u: bool,highlight:bool) -> String {
     let mut the = false;
     let noun = if u {
         let adj: f32 = rng.random();
         match adj {
-            ..0.5 => extract_the(&mut the, generate_snoun(rng, true)),
+            ..0.5 => extract_the(&mut the, generate_snoun(rng, true,highlight)),
             0.5..0.75 => format!(
                 "{} {}",
                 random(rng, UADJECTIVES),
-                extract_the(&mut the, generate_snoun(rng, false))
+                extract_the(&mut the, generate_snoun(rng, false,highlight))
             ),
             0.75.. => format!(
                 "{} {}",
                 random(rng, ADJECTIVES),
-                extract_the(&mut the, generate_snoun(rng, true))
+                extract_the(&mut the, generate_snoun(rng, true,highlight))
             ),
             a => panic!("{a}"),
         }
     } else {
-        let snoun = extract_the(&mut the, generate_snoun(rng, false));
+        let snoun = extract_the(&mut the, generate_snoun(rng, false,highlight));
         let adj: f32 = rng.random();
         match adj {
             ..0.5 => snoun,
@@ -443,7 +443,7 @@ pub fn generate_noun(rng: &mut ThreadRng, u: bool) -> String {
     if the { format!("the {noun}") } else { noun }
 }
 
-fn generate_snoun(rng: &mut ThreadRng, u: bool) -> (String, bool) {
+fn generate_snoun(rng: &mut ThreadRng, u: bool,highlight:bool) -> (String, bool) {
     let kind: f32 = rng.random();
     let nouns = &[NOUNS, FNOUNS].concat()[..];
     let unnouns = &[UNNOUNS, FUNNOUNS].concat()[..];
@@ -474,7 +474,7 @@ fn generate_snoun(rng: &mut ThreadRng, u: bool) -> (String, bool) {
             a => panic!("{a}"),
         }
     };
-    (noun, the)
+    (if highlight{format!("\x1b[97m{noun}\x1b[37m")}else{noun}, the)
 }
 fn check_the(the: &mut bool, noun: String) -> String {
     let words = noun.split_whitespace().collect::<Vec<&str>>();
