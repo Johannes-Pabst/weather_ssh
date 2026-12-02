@@ -31,6 +31,7 @@ async fn main() {
 
     let socket = TcpListener::bind(("0.0.0.0", 3022)).await.unwrap();
     let server = sh.run_on_socket(config, &socket);
+    println!("someting oce it started up");
     server.await.unwrap()
 }
 
@@ -312,21 +313,21 @@ async fn status_mmessages(session: Handle, channel: ChannelId) -> Result<(), Cry
                         sleep(Duration::from_millis(30)).await;
                         let anim = vec![
                             "\x1b[91m*\x1b[31m*    ",
-                            "*\x1b[91m*\x1b[31m*   ",
-                            " *\x1b[91m*\x1b[31m*  ",
-                            "  *\x1b[91m*\x1b[31m* ",
-                            "   *\x1b[91m*\x1b[31m*",
-                            "    \x1b[91m*\x1b[31m*",
-                            "   *\x1b[91m*\x1b[31m*",
-                            "  *\x1b[91m*\x1b[31m* ",
-                            " *\x1b[91m*\x1b[31m*  ",
-                            "*\x1b[91m*\x1b[31m*   ",
+                            "\x1b[31m*\x1b[91m*\x1b[31m*   ",
+                            " \x1b[31m*\x1b[91m*\x1b[31m*  ",
+                            "  \x1b[31m*\x1b[91m*\x1b[31m* ",
+                            "   \x1b[31m*\x1b[91m*\x1b[31m*",
+                            "    \x1b[31m*\x1b[91m*",
+                            "   \x1b[31m*\x1b[91m*\x1b[31m*",
+                            "  \x1b[31m*\x1b[91m*\x1b[31m* ",
+                            " \x1b[31m*\x1b[91m*\x1b[31m*  ",
+                            "\x1b[31m*\x1b[91m*\x1b[31m*   ",
                         ];
                         session
                             .data(
                                 channel,
                                 CryptoVec::from(format!(
-                                    "\x1b[31m\x1b[2G{}",
+                                    "\x1b[2G{}",
                                     anim[start.elapsed().as_millis() as usize / 250 % anim.len()]
                                 )),
                             )
